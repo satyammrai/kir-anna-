@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">KiranaBill</string>
+    <string name="tagline">Smart Digital Counter for Kirana Stores</string>
+    <string name="nav_billing">Bill</string>
+    <string name="nav_products">Items</string>
+    <string name="nav_udhar">Udhar</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_shop">Shop</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_scan_barcode">Scan barcode</string>
+    <string name="action_new_bill">New Bill</string>
+    <string name="action_share_whatsapp">Share on WhatsApp</string>
+    <string name="action_share_receipt_image">Share / Print Receipt</string>
+    <string name="action_load_essentials">Load 24 Kirana Essentials</string>
+    <string name="action_export_csv">Export Bills CSV</string>
+    <string name="action_export_backup">Backup Data (JSON)</string>
+    <string name="whatsapp_privacy_note">Send digital bills only to customers who have shared their phone number.</string>
+    <string name="upi_test_note">Test your UPI setup with a small ₹1 payment before regular billing.</string>
+</resources>

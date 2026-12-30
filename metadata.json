@@ -1,0 +1,6 @@
+{
+  "name": "KiranaBill",
+  "description": "Mobile digital billing system for Kirana & general stores with barcode scanning, loose-item weight billing, UPI QR payments, WhatsApp bill sharing, Udhar tracking, and daily sales reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

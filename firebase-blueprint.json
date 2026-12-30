@@ -1,0 +1,122 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Kirana store configuration, GST info, and UPI payment settings for billing and receipts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated shop owner UID." },
+        "shopName": { "type": "string", "description": "Display name of the store." },
+        "phone": { "type": "string", "description": "Store contact phone number." },
+        "address": { "type": "string", "description": "Store street address." },
+        "gstNumber": { "type": "string", "description": "Optional GSTIN number." },
+        "upiId": { "type": "string", "description": "Merchant UPI ID (e.g. store@upi) for QR payments." },
+        "upiVerified": { "type": "boolean", "description": "Whether merchant tested the ₹1 UPI flow." },
+        "billPrefix": { "type": "string", "description": "Prefix for sequential bill numbers." },
+        "nextBillSeq": { "type": "integer", "description": "Next sequential invoice number." },
+        "receiptFooter": { "type": "string", "description": "Thank-you footer printed on receipts." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "shopName", "billPrefix", "nextBillSeq", "upiVerified", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Packaged (barcode) or loose (per kg) store product.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID." },
+        "name": { "type": "string", "description": "Product name." },
+        "barcode": { "type": "string", "description": "EAN/UPC/Code128 barcode for packaged products." },
+        "category": { "type": "string", "description": "Product category label." },
+        "unit": { "type": "string", "enum": ["PACK", "KG"], "description": "Billing unit." },
+        "sellingPrice": { "type": "number", "description": "Price per packet or per kg." },
+        "stockQty": { "type": "number", "description": "Available quantity in packets or kg." },
+        "lowStockAt": { "type": "number", "description": "Low stock alert threshold." },
+        "favorite": { "type": "boolean", "description": "Pinned to quick-tap billing grid." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "name", "unit", "sellingPrice", "stockQty", "lowStockAt", "favorite", "createdAt", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Completed customer invoice supporting UPI, Cash, or Udhar.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID." },
+        "billNumber": { "type": "string", "description": "Human-readable bill number." },
+        "items": { "type": "array", "description": "Bounded list of billed line items (1..100)." },
+        "subtotal": { "type": "number", "description": "Sum of line totals before discount." },
+        "discount": { "type": "number", "description": "Flat discount applied." },
+        "totalAmount": { "type": "number", "description": "Final payable amount." },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "CASH", "UDHAR"], "description": "Mode of payment." },
+        "cashTendered": { "type": "number", "description": "Cash handed by customer if CASH." },
+        "customerName": { "type": "string", "description": "Optional customer name." },
+        "customerPhone": { "type": "string", "description": "Optional 10-digit customer phone for WhatsApp bill." },
+        "note": { "type": "string", "description": "Optional invoice note." },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD local date key for daily reports." },
+        "status": { "type": "string", "enum": ["COMPLETED", "VOIDED"], "description": "Bill lifecycle state." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "billNumber", "items", "subtotal", "discount", "totalAmount", "paymentMethod", "cashTendered", "dateKey", "status", "createdAt", "updatedAt"]
+    },
+    "UdharCustomer": {
+      "title": "UdharCustomer",
+      "description": "Customer credit ledger summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID." },
+        "name": { "type": "string", "description": "Customer name." },
+        "phone": { "type": "string", "description": "Customer phone number." },
+        "totalDue": { "type": "number", "description": "Current pending credit balance." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "name", "phone", "totalDue", "createdAt", "updatedAt"]
+    },
+    "UdharEntry": {
+      "title": "UdharEntry",
+      "description": "Individual credit (Udhar) or repayment (Jama) transaction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated owner UID." },
+        "customerId": { "type": "string", "description": "Parent UdharCustomer document ID." },
+        "customerName": { "type": "string", "description": "Denormalized customer name." },
+        "customerPhone": { "type": "string", "description": "Denormalized customer phone." },
+        "entryType": { "type": "string", "enum": ["CREDIT", "PAYMENT"], "description": "Credit given or repayment received." },
+        "paymentMode": { "type": "string", "enum": ["BILL", "CASH", "UPI"], "description": "Mode of credit or repayment." },
+        "amount": { "type": "number", "description": "Transaction amount (> 0)." },
+        "note": { "type": "string", "description": "Optional note." },
+        "billNumber": { "type": "string", "description": "Optional linked bill number." },
+        "dateKey": { "type": "string", "description": "YYYY-MM-DD local date key." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "customerId", "customerName", "entryType", "paymentMode", "amount", "dateKey", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/shop/{docId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Shop profile and UPI configuration document (docId = profile)."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Store product catalog (packaged and loose items)."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Store sales bills/invoices."
+    },
+    "/users/{userId}/udhar_customers/{customerId}": {
+      "schema": { "$ref": "#/entities/UdharCustomer" },
+      "description": "Customer Udhar ledger balances."
+    },
+    "/users/{userId}/udhar_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/UdharEntry" },
+      "description": "Chronological Udhar credit and repayment transactions."
+    }
+  }
+}
