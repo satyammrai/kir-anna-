@@ -106,4 +106,14 @@ class KiranaMathAndFormatTest {
         assertEquals("SU", initialsOf("Suresh"))
         assertEquals("?", initialsOf("   "))
     }
+
+    @Test
+    fun adminEmailAuthorization_enforcesVerifiedOwner() {
+        assertTrue(com.example.data.model.isAdminEmail("satya.dcee@gmail.com", true))
+        assertTrue(com.example.data.model.isAdminEmail("SATYA.DCEE@gmail.com ", true))
+        assertFalse(com.example.data.model.isAdminEmail("satya.dcee@gmail.com", false))
+        assertFalse(com.example.data.model.isAdminEmail("other@gmail.com", true))
+        assertFalse(com.example.data.model.isAdminEmail(null, true))
+        assertFalse(com.example.data.model.isAdminEmail("", true))
+    }
 }

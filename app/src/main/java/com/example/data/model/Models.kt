@@ -64,6 +64,43 @@ enum class UdharPaymentMode(val label: String) {
     }
 }
 
+/**
+ * Owner email authorized for the read-only Admin Panel (strictly mirrored in firestore.rules).
+ */
+const val ADMIN_EMAIL = "satya.dcee@gmail.com"
+
+fun isAdminEmail(email: String?, emailVerified: Boolean): Boolean =
+    emailVerified && email?.trim().equals(ADMIN_EMAIL, ignoreCase = true)
+
+@Keep
+@IgnoreExtraProperties
+data class UserAccount(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val email: String = "",
+    val displayName: String = "",
+    val photoUrl: String = "",
+    val shopName: String = "",
+    val appVersion: String = "1.1",
+    val billCount: Long = 0L,
+    val productCount: Long = 0L,
+    val udharCustomerCount: Long = 0L,
+    val totalSales: Double = 0.0,
+    val lastActiveDateKey: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val lastActiveAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+data class AdminShopDetail(
+    val user: UserAccount,
+    val profile: ShopProfile,
+    val recentBills: List<Bill>,
+    val productCount: Int,
+    val totalUdharDue: Double,
+    val udharCustomerCount: Int
+)
+
 @Keep
 @IgnoreExtraProperties
 data class ShopProfile(

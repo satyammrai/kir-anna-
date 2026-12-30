@@ -304,3 +304,131 @@ test("Udhar customers and immutable ledger entries", async () => {
     })
   );
 });
+
+test("User directory & verified owner-only Admin access", async () => {
+  const created = new Date(Date.now() - 10000);
+  const ADMIN_EMAIL = "satya.dcee@gmail.com";
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@example.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob@example.com",
+    email_verified: true,
+  }).firestore();
+  const unverifiedAdminDb = testEnv.authenticatedContext("spoof_admin", {
+    email: ADMIN_EMAIL,
+    email_verified: false,
+  }).firestore();
+  const adminDb = testEnv.authenticatedContext("owner_admin", {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  // Alice creates her own directory record (mirrors AdminRepository.syncUserAccount)
+  const aliceUserRef = aliceDb.collection("users").doc(ALICE_UID);
+  await assertSucceeds(
+    aliceUserRef.set({
+      userId: ALICE_UID,
+      email: "alice@example.com",
+      displayName: "Alice Sharma",
+      shopName: "Sharma Kirana",
+      appVersion: "1.1",
+      billCount: 0,
+      productCount: 0,
+      udharCustomerCount: 0,
+      totalSales: 0.0,
+      lastActiveDateKey: "2026-12-29",
+      createdAt: created,
+      lastActiveAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Alice updates her own directory counters (preserving createdAt)
+  await assertSucceeds(
+    aliceUserRef.update({
+      billCount: 3,
+      totalSales: 540.5,
+      productCount: 12,
+      udharCustomerCount: 2,
+      lastActiveDateKey: "2026-12-29",
+      lastActiveAt: new Date(Date.now() - 1000),
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Alice seeds her shop profile & bill
+  await assertSucceeds(
+    aliceUserRef.collection("shop").doc("profile").set({
+      userId: ALICE_UID,
+      shopName: "Sharma Kirana",
+      billPrefix: "SK",
+      nextBillSeq: 2,
+      upiVerified: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+  await assertSucceeds(
+    aliceUserRef.collection("products").doc("p1").set({
+      userId: ALICE_UID,
+      name: "Atta",
+      unit: "KG",
+      sellingPrice: 42.0,
+      stockQty: 20.0,
+      lowStockAt: 5.0,
+      favorite: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject email spoofing by regular user
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).set({
+      userId: BOB_UID,
+      email: ADMIN_EMAIL,
+      displayName: "Spoof",
+      appVersion: "1.1",
+      billCount: 0,
+      productCount: 0,
+      udharCustomerCount: 0,
+      totalSales: 0.0,
+      lastActiveDateKey: "2026-12-29",
+      createdAt: created,
+      lastActiveAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject unauthenticated, regular user, and unverified admin from listing /users
+  await assertFails(unauthDb.collection("users").get());
+  await assertFails(aliceDb.collection("users").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(unverifiedAdminDb.collection("users").get());
+  await assertFails(unverifiedAdminDb.collection("users").doc(ALICE_UID).collection("products").get());
+
+  // Verified admin CAN list /users and inspect any shop read-only
+  await assertSucceeds(adminDb.collection("users").get());
+  await assertSucceeds(adminDb.collection("users").doc(ALICE_UID).get());
+  await assertSucceeds(adminDb.collection("users").doc(ALICE_UID).collection("shop").doc("profile").get());
+  await assertSucceeds(adminDb.collection("users").doc(ALICE_UID).collection("products").get());
+  await assertSucceeds(adminDb.collection("users").doc(ALICE_UID).collection("bills").get());
+  await assertSucceeds(adminDb.collection("users").doc(ALICE_UID).collection("udhar_customers").get());
+
+  // Verified admin CANNOT modify or delete another user's records (read-only guarantee)
+  await assertFails(
+    adminDb.collection("users").doc(ALICE_UID).update({
+      billCount: 999,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    adminDb.collection("users").doc(ALICE_UID).collection("products").doc("p1").delete()
+  );
+  await assertFails(aliceUserRef.delete());
+});
+

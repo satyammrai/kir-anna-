@@ -441,6 +441,28 @@ fun exportFullBackupJson(
     }
 }
 
+fun exportAdminUsersCsv(context: Context, users: List<com.example.data.model.UserAccount>) {
+    try {
+        val sb = StringBuilder()
+        sb.appendLine("DisplayName,Email,ShopName,UID,AppVersion,BillCount,TotalSales,ProductCount,UdharCustomers,LastActiveDate")
+        users.forEach { u ->
+            sb.append(csvEscape(u.displayName)).append(',')
+            sb.append(csvEscape(u.email)).append(',')
+            sb.append(csvEscape(u.shopName)).append(',')
+            sb.append(csvEscape(u.userId.ifBlank { u.id })).append(',')
+            sb.append(csvEscape(u.appVersion)).append(',')
+            sb.append(u.billCount).append(',')
+            sb.append(u.totalSales).append(',')
+            sb.append(u.productCount).append(',')
+            sb.append(u.udharCustomerCount).append(',')
+            sb.append(csvEscape(u.lastActiveDateKey)).appendLine()
+        }
+        shareCacheFile(context, "backups", "kiranabill_users_${todayDateKey()}.csv", "text/csv", sb.toString())
+    } catch (e: Exception) {
+        Toast.makeText(context, "Export failed: ${e.message}", Toast.LENGTH_SHORT).show()
+    }
+}
+
 private fun shareCacheFile(
     context: Context,
     folder: String,
@@ -463,6 +485,11 @@ private fun shareCacheFile(
 }
 
 private fun csvEscape(value: String): String {
-    val cleaned = value.replace("\"", "\"\"")
+    val safePrefix = if (value.startsWith("=") || value.startsWith("+") || value.startsWith("-") || value.startsWith("@")) {
+        "'$value"
+    } else {
+        value
+    }
+    val cleaned = safePrefix.replace("\"", "\"\"")
     return "\"$cleaned\""
 }

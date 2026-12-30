@@ -90,9 +90,17 @@ After checkout (or from any bill in **Reports**), you can:
 
 ---
 
+## Owner Admin Panel (v1.1+)
+
+When signed in with the verified owner Google account, **Shop → Owner Admin Panel** displays live total signups, active shops (today and last 7 days), total bills, cumulative sales, product/Udhar counts, CSV user export, and a read-only store inspector for any registered user. Regular users cannot see or access this panel.
+
+---
+
 ## Installing the App
 
 Download or export the APK from your AI Studio project (`Settings / Export` menu, or from the exported project ZIP) and install it on an Android 7.0+ phone. When installing outside a store, Android may ask you to allow installation from your browser or file manager.
+
+For publishing to Google Play Console, see [`PLAY_STORE_LAUNCH.md`](PLAY_STORE_LAUNCH.md).
 
 ---
 

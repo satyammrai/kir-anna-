@@ -1,5 +1,27 @@
 {
   "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Registered KiranaBill account directory record with lightweight shop usage counters for owner-only admin analytics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated shop owner UID." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "displayName": { "type": "string", "description": "Google account display name." },
+        "photoUrl": { "type": "string", "description": "Optional Google profile photo URL." },
+        "shopName": { "type": "string", "description": "Current store display name." },
+        "appVersion": { "type": "string", "description": "Installed app version name." },
+        "billCount": { "type": "integer", "description": "Total completed bills created by this store." },
+        "productCount": { "type": "integer", "description": "Total products currently in this store catalog." },
+        "udharCustomerCount": { "type": "integer", "description": "Total Udhar customers tracked by this store." },
+        "totalSales": { "type": "number", "description": "Cumulative completed sales amount in INR." },
+        "lastActiveDateKey": { "type": "string", "description": "YYYY-MM-DD date of last app activity." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of first signup." },
+        "lastActiveAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last activity." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last update." }
+      },
+      "required": ["userId", "email", "displayName", "appVersion", "billCount", "productCount", "udharCustomerCount", "totalSales", "lastActiveDateKey", "createdAt", "lastActiveAt", "updatedAt"]
+    },
     "ShopProfile": {
       "title": "ShopProfile",
       "description": "Kirana store configuration, GST info, and UPI payment settings for billing and receipts.",
@@ -98,6 +120,10 @@
     }
   },
   "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "User account directory document for signup tracking and owner-only admin dashboard."
+    },
     "/users/{userId}/shop/{docId}": {
       "schema": { "$ref": "#/entities/ShopProfile" },
       "description": "Shop profile and UPI configuration document (docId = profile)."

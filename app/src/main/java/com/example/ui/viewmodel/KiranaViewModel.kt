@@ -2,6 +2,7 @@ package com.example.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.firestore.AdminRepository
 import com.example.data.firestore.KiranaRepository
 import com.example.data.firestore.userFacingFirestoreMessage
 import com.example.data.model.Bill
@@ -27,6 +28,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -58,7 +61,8 @@ sealed interface UiEvent {
 
 class KiranaViewModel(
     private val repository: KiranaRepository,
-    val currentUserId: String
+    val currentUserId: String,
+    private val adminRepository: AdminRepository? = null
 ) : ViewModel() {
 
     val shopProfileState: StateFlow<UiState<ShopProfile>> = repository
@@ -86,6 +90,58 @@ class KiranaViewModel(
 
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+
+    init {
+        if (adminRepository != null) {
+            viewModelScope.launch {
+                combine(
+                    shopProfileState,
+                    productsState,
+                    billsState,
+                    udharCustomersState
+                ) { shop, products, bills, customers ->
+                    if (shop is UiState.Success &&
+                        products is UiState.Success &&
+                        bills is UiState.Success &&
+                        customers is UiState.Success
+                    ) {
+                        val completedBills = bills.data.filter { it.parsedStatus() == BillStatus.COMPLETED }
+                        val totalSales = round(completedBills.sumOf { it.totalAmount } * 100.0) / 100.0
+                        DirectorySyncSnapshot(
+                            shopName = shop.data.shopName,
+                            billCount = completedBills.size,
+                            productCount = products.data.size,
+                            udharCustomerCount = customers.data.size,
+                            totalSales = totalSales
+                        )
+                    } else {
+                        null
+                    }
+                }
+                    .distinctUntilChanged()
+                    .collect { snap ->
+                        if (snap != null) {
+                            adminRepository.syncUserAccount(
+                                userId = currentUserId,
+                                shopName = snap.shopName,
+                                billCount = snap.billCount,
+                                productCount = snap.productCount,
+                                udharCustomerCount = snap.udharCustomerCount,
+                                totalSales = snap.totalSales
+                            )
+                        }
+                    }
+            }
+        }
+    }
+
+    private data class DirectorySyncSnapshot(
+        val shopName: String,
+        val billCount: Int,
+        val productCount: Int,
+        val udharCustomerCount: Int,
+        val totalSales: Double
+    )
 
     private fun <T> Flow<T>.asUiState(fallbackError: String): StateFlow<UiState<T>> = this
         .map<T, UiState<T>> { UiState.Success(it) }

@@ -60,16 +60,19 @@ import androidx.navigation.compose.rememberNavController
 import com.example.R
 import com.example.auth.AuthScreen
 import com.example.auth.signOutFromGoogle
+import com.example.data.firestore.AdminRepository
 import com.example.data.firestore.KiranaRepository
 import com.example.data.model.Bill
 import com.example.data.model.Product
 import com.example.data.model.ProductUnit
 import com.example.data.model.ShopProfile
 import com.example.data.model.UiState
+import com.example.data.model.isAdminEmail
 import com.example.ui.components.BarcodeScannerSheet
 import com.example.ui.components.CheckoutSheet
 import com.example.ui.components.LooseWeightDialog
 import com.example.ui.components.ReceiptSheet
+import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.BillingScreen
 import com.example.ui.screens.ProductEditorSheet
 import com.example.ui.screens.ProductsScreen
@@ -78,6 +81,7 @@ import com.example.ui.screens.ShopSettingsScreen
 import com.example.ui.screens.UdharScreen
 import com.example.ui.theme.KiranaBillTheme
 import com.example.ui.theme.ThemePreference
+import com.example.ui.viewmodel.AdminViewModel
 import com.example.ui.viewmodel.KiranaViewModel
 import com.example.ui.viewmodel.UiEvent
 import com.example.util.PrefsStore
@@ -98,6 +102,8 @@ private enum class AppTab(
     REPORTS("reports", "Reports", Icons.Filled.BarChart, Icons.Outlined.BarChart),
     SHOP("shop", "Shop", Icons.Filled.Storefront, Icons.Outlined.Storefront)
 }
+
+private const val ROUTE_ADMIN = "admin"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -141,6 +147,7 @@ private fun KiranaRoot(
             KiranaAuthenticatedApp(
                 currentUserId = user.uid,
                 userEmail = user.email.orEmpty(),
+                isAdmin = isAdminEmail(user.email, user.isEmailVerified),
                 themePreference = themePreference,
                 onThemeChange = onThemeChange,
                 onSignedOut = { currentUser = null }
@@ -153,6 +160,7 @@ private fun KiranaRoot(
 private fun KiranaAuthenticatedApp(
     currentUserId: String,
     userEmail: String,
+    isAdmin: Boolean,
     themePreference: ThemePreference,
     onThemeChange: (ThemePreference) -> Unit,
     onSignedOut: () -> Unit
@@ -170,7 +178,11 @@ private fun KiranaAuthenticatedApp(
                 }
                 val databaseId = app.getString(R.string.firestore_database_id)
                 val db = FirebaseFirestore.getInstance(databaseId)
-                KiranaViewModel(KiranaRepository(db), currentUserId)
+                KiranaViewModel(
+                    repository = KiranaRepository(db),
+                    currentUserId = currentUserId,
+                    adminRepository = AdminRepository(db)
+                )
             }
         }
     )
@@ -237,7 +249,8 @@ private fun KiranaAuthenticatedApp(
                         tonalElevation = 3.dp
                     ) {
                         AppTab.entries.forEach { tab ->
-                            val selected = currentRoute == tab.route
+                            val selected = currentRoute == tab.route ||
+                                (tab == AppTab.SHOP && currentRoute == ROUTE_ADMIN)
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = {
@@ -277,7 +290,8 @@ private fun KiranaAuthenticatedApp(
                 if (useRail) {
                     NavigationRail(containerColor = MaterialTheme.colorScheme.surface) {
                         AppTab.entries.forEach { tab ->
-                            val selected = currentRoute == tab.route
+                            val selected = currentRoute == tab.route ||
+                                (tab == AppTab.SHOP && currentRoute == ROUTE_ADMIN)
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = {
@@ -377,8 +391,42 @@ private fun KiranaAuthenticatedApp(
                                 signOutFromGoogle(credentialManager, scope) {
                                     onSignedOut()
                                 }
-                            }
+                            },
+                            onOpenAdminPanel = if (isAdmin) {
+                                {
+                                    navController.navigate(ROUTE_ADMIN) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            } else null
                         )
+                    }
+                    if (isAdmin) {
+                        composable(ROUTE_ADMIN) {
+                            val adminViewModel: AdminViewModel = viewModel(
+                                key = "admin_$currentUserId",
+                                factory = viewModelFactory {
+                                    initializer {
+                                        val app = checkNotNull(this[APPLICATION_KEY]) {
+                                            "APPLICATION_KEY missing from CreationExtras"
+                                        }
+                                        val databaseId = app.getString(R.string.firestore_database_id)
+                                        val db = FirebaseFirestore.getInstance(databaseId)
+                                        AdminViewModel(AdminRepository(db))
+                                    }
+                                }
+                            )
+                            val usersState by adminViewModel.usersState.collectAsStateWithLifecycle()
+                            val detailState by adminViewModel.selectedShopDetail.collectAsStateWithLifecycle()
+                            AdminPanelScreen(
+                                ownerEmail = userEmail,
+                                usersState = usersState,
+                                selectedShopDetail = detailState,
+                                onSelectUser = { adminViewModel.openShopDetail(it) },
+                                onDismissShopDetail = { adminViewModel.dismissShopDetail() },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }
